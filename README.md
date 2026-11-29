@@ -1,4 +1,3 @@
-# Processador Multiciclo RISC (MIPS 32 Bits) em VHDL
 
 <p align="center">
   <img src="https://img.shields.io/badge/VHDL-00599C?style=flat-square&logo=v&logoColor=white" alt="VHDL" />
@@ -24,16 +23,16 @@ Projeto desenvolvido para a disciplina de Organização de Computadores na Unive
 5. [Desenvolvimento: linha do tempo do projeto](#5-desenvolvimento-linha-do-tempo-do-projeto)
 6. [Mapeamento de Hardware e Caminho de Dados](#6-mapeamento-de-hardware)
 7. [Estrutura do repositório](#7-estrutura-do-repositório)
-8. [Como reproduzir o projeto (Tutorial Vivado)](#8-como-reproduzir-o-projeto)
-9. [Programa de Teste e Validação](#9-programa-de-teste-e-validação)
-10. [Limitações conhecidas e trabalhos futuros](#10-limitações-conhecidas-e-trabalhos-futuros)
-11. [Considerações finais](#11-considerações-finais)
+9. [Como reproduzir o projeto (Tutorial Vivado)](#8-como-reproduzir-o-projeto)
+10. [Programa de Teste e Validação](#9-programa-de-teste-e-validação)
+11. [Limitações conhecidas e trabalhos futuros](#10-limitações-conhecidas-e-trabalhos-futuros)
+12. [Considerações finais](#11-considerações-finais)
 
 ---
 
 ## 1. Resumo
 
-Este trabalho implementa um processador RISC multiciclo baseado no MIPS de 32 bits. Diferente de um processador de ciclo único, onde cada instrução precisa ser executada em um único pulso de clock (o que exige um clock muito lento), a arquitetura multiciclo divide a execução das instruções em várias etapas menores (3 a 5 ciclos). Isso permite compartilhar componentes físicos — como a memória e a ULA (Unidade Lógica e Aritmética) — em momentos diferentes, economizando hardware. 
+Este trabalho implementa um processador RISC multiciclo baseado no MIPS de 32 bits. Diferente de um processador de ciclo único, onde cada instrução precisa ser executada em um único pulso de clock (o que exige um clock muito lento), a arquitetura multiciclo divide a execução das instruções em várias etapas menores (3 a 5 ciclos). Isso permite compartilhar componentes físicos (como a memória e a ULA) em momentos diferentes, economizando hardware. 
 
 O projeto foi inteiramente descrito em VHDL e conta com 8 instruções implementadas, sendo 6 do conjunto básico do MIPS e 2 instruções "complexas" criadas especificamente para este trabalho. O material aqui presente foi estruturado para servir de guia de estudos, ajudando alunos que estão tendo o primeiro contato com arquitetura de computadores, VHDL e a ferramenta Vivado.
 
@@ -64,6 +63,23 @@ O sistema é dividido em três blocos principais de hardware estrutural:
 ```
 
 O componente **TopLevel** atua conectando o Caminho de Dados à Unidade de Controle, abstraindo toda a complexidade interna do processador.
+
+Clique nas imagens para expandi-las: 
+<table>
+  <tr>
+    <td align="center"><b>Datapath</b></td>
+    <td><img src="datapath.drawio.png" alt="Diagrama do datapath" width="600"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Caminho de Dados (FSM)</b></td>
+    <td><img src="caminho-dados.drawio.png" alt="Esquema do caminho de dados" width="600"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Esquemático gerado pelo Vivado</b></td>
+    <td><img src="schematic.png" alt="Esquemática gerada no Vivado" width="600"/></td>
+  </tr>
+</table>
+
 
 ## 4. Fundamentação teórica
 
@@ -103,7 +119,7 @@ A FSM (Máquina de Estados) possui 16 estados (`S0` a `S15`). Todas as instruç�
 
 Construir uma CPU não é algo que se faz "de uma vez". O projeto seguiu uma ordem lógica de implementação e testes:
 
-1. **ULA e Registradores:** O coração do datapath. A ULA foi feita com suporte inicial apenas a ADD e SUB. O Banco de Registradores foi projetado para leitura assíncrona/combinacional e escrita síncrona (na borda de subida).
+1. **ULA e Registradores:** A ULA foi feita com suporte inicial apenas a ADD e SUB. O Banco de Registradores foi projetado para leitura assíncrona/combinacional e escrita síncrona (na borda de subida).
 2. **Memória de Instruções/Dados:** A RAM foi modelada com 256 posições (por limites didáticos) e já preenchida no sinal de *Reset* com um pequeno programa em linguagem de máquina para testes.
 3. **Integração do Datapath:** PC, Instruction Register (IR), Memory Data Register (MDR), extensores de sinal (Sign Extend) e deslocadores (Shift Left 2) foram instanciados em um único arquivo interligados por MUXes.
 4. **Criação da Unidade de Controle:** A FSM foi escrita e mapeada a partir do diagrama de estados. Nesse ponto, o MIPS executava o subconjunto básico.
@@ -114,6 +130,30 @@ Construir uma CPU não é algo que se faz "de uma vez". O projeto seguiu uma ord
 O componente principal (`data_path.vhd`) interliga os elementos. Alguns destaques de como o hardware lida com as restrições físicas:
 * **Uso único da ULA:** Como a ULA é usada para somar PC+4 (S0), calcular saltos (S1), calcular endereços (S4, S10) e operações aritméticas (S2), os operandos dela são selecionados por Muxes ( `ALUSrcA` e `ALUSrcB`), controlados diretamente pela FSM.
 * **Saída Debug:** Para facilitar o monitoramento na simulação (já que não há LED ou display físico neste nível), o Banco de Registradores expõe um sinal `Debug_Regs` de 1024 bits (32 registradores x 32 bits), que é elevado até o Testbench.
+
+### 6.1 Síntese e Utilização de Hardware (Relatório do Vivado)
+
+Para fins de avaliação estrutural e validação do RTL, abaixo estão os principais dados de utilização de hardware (Slice Logic) extraídos do relatório de síntese:
+
+* **Slice LUTs (Look-Up Tables):** 3.473 de 17.600 disponíveis (19,73%)
+* **Slice Registers (Flip-Flops):** 9.497 de 35.200 disponíveis (26,98%)
+* **F7 Muxes:** 1.312 de 8.800 disponíveis (14,91%)
+* **F8 Muxes:** 512 de 4.400 disponíveis (11,64%)
+* **DSPs e Block RAMs:** 0% (O projeto fez uso estrito de lógica combinacional e registradores padrão, sem inferir blocos de RAM dedicados da FPGA)
+
+**Nota sobre a superutilização de pinos (IOB):** O relatório apontou o uso de 1.026 pinos de I/O (Bonded IOB), o que representa 1900% da capacidade da placa. Esse comportamento é esperado, visto que o barramento de debug `Debug_Regs` expõe todos os registradores simultaneamente (32 registradores de 32 bits = 1024 bits) para a raiz do *TopLevel* a fim de facilitar a visualização na simulação. Em uma implementação física real, esse sinal de debug seria removido, mantendo o design dentro dos limites de pinos físicos da placa.
+
+### 6.2 Monitoramento de Registradores (`Debug_Regs`)
+
+Durante o desenvolvimento e a avaliação do processador (especialmente para fins didáticos), é fundamental conseguir visualizar o estado interno do Banco de Registradores a cada ciclo de clock. Normalmente, em VHDL, sinais declarados internamente em componentes inferiores (como o tipo *array* de registradores dentro do `banco_registradores.vhd`) ficam encapsulados e não aparecem facilmente na raiz da simulação do nível superior.
+
+Para resolver isso de forma elegante e facilitar a depuração e a correção, foi implementado o sinal `Debug_Regs`. Ele funciona da seguinte maneira:
+
+1. **No Banco de Registradores (`banco_registradores.vhd`):** Um laço `for` (`gen_debug`) mapeia continuamente o conteúdo dos 32 registradores de 32 bits para uma única saída achatada de 1024 bits (`std_logic_vector(1023 downto 0)`).
+2. **Propagação estrutural:** Esse vetor gigante atravessa a hierarquia, saindo do `banco_registradores.vhd` para o `data_path.vhd`, e do Datapath para a saída do processador no `TopLevel.vhd`.
+3. **No Testbench (`testbench.vhd`):** O vetor de 1024 bits é recebido e reconvertido automaticamente em um *array* visualmente limpo de 32 posições de 32 bits, chamado `Reg_Debug`.
+
+**O resultado prático:** Ao rodar a simulação no Vivado, não é necessário abrir e "cavar" a hierarquia de blocos no menu *Scopes* para procurar a matriz do banco. O array `Reg_Debug` já aparece desmembrado na tela principal do *Waveform*, permitindo auditar instantaneamente o valor de todos os registradores (`$0` a `$31`) e confirmar visualmente a execução correta das instruções.
 
 ## 7. Estrutura do repositório
 
@@ -134,14 +174,13 @@ Se você nunca usou o Xilinx Vivado ou não é familiar com VHDL, siga este pass
 ### 8.1 Ferramentas necessárias
 
 * Faça o download e instalação do **Xilinx Vivado** (A versão utilizada durante o projeto foi a `2020.2`, mas a versão gratuita *Vivado ML Standard Edition* mais recente funcionará perfeitamente).
-* Git (opcional, para clonar o repositório).
 
 ### 8.2 Criando o projeto no Vivado
 
 1. Abra o Vivado e clique em **Create Project**.
 2. Clique em *Next*. Dê um nome ao projeto (ex: `Processador_MIPS`) e escolha um local.
 3. Escolha **RTL Project** e marque a caixa *Do not specify sources at this time*.
-4. Na tela *Default Part*, você precisa escolher um modelo de FPGA. O projeto foi sintetizado para a `xc7z010iclg225-1L` (Zynq-7000), mas como só vamos fazer **simulação**, qualquer placa genérica serve (ex: família Artix-7). Selecione uma e clique em *Finish*.
+4. Na tela *Default Part*, você precisa escolher um modelo de FPGA. Qualquer placa genérica serve para simulação (ex: família Artix-7). Selecione uma e clique em *Finish*.
 
 ### 8.3 Adicionando os arquivos
 
@@ -160,6 +199,10 @@ Se você nunca usou o Xilinx Vivado ou não é familiar com VHDL, siga este pass
 4. Clique com o botão direito na engrenagem superior da tela de ondas e ajuste o formato de visualização para **Radix -> Hexadecimal** ou **Unsigned Decimal** para facilitar a leitura.
 5. Clique no botão **Run All** (ícone de "Play" com um timer) no menu superior, ou aperte `Shift + F5`.
 6. Para visualizar a execução, expanda o vetor `Reg_Debug`. Você verá, ciclo a ciclo, os registradores mudando de valor conforme as instruções são executadas na memória!
+
+<b>Essa é a simulação do projeto. Você pode acrescentar mais coisas à simulação, mudar a cor, etc.</b>
+<img width="1083" height="721" alt="95daccd0-1f04-4f6a-b18e-06673ecf0281" src="https://github.com/user-attachments/assets/953a8757-7966-4625-bcea-c03d13187250" />
+
 
 ## 9. Programa de Teste e Validação
 
