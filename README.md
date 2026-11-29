@@ -21,7 +21,7 @@ Projeto desenvolvido para a disciplina de Organização de Computadores na Unive
 3. [Visão geral da arquitetura](#3-visão-geral-da-arquitetura)
 4. [Fundamentação teórica (ISA e Modos de Endereçamento)](#4-fundamentação-teórica)
 5. [Desenvolvimento: linha do tempo do projeto](#5-desenvolvimento-linha-do-tempo-do-projeto)
-6. [Mapeamento de Hardware e Caminho de Dados](#6-mapeamento-de-hardware)
+6. [Mapeamento de Hardware e Caminho de Dados](#6-mapeamento-de-hardware-e-caminho-de-dados)
 7. [Estrutura do repositório](#7-estrutura-do-repositório)
 9. [Como reproduzir o projeto (Tutorial Vivado)](#8-como-reproduzir-o-projeto)
 10. [Programa de Teste e Validação](#9-programa-de-teste-e-validação)
@@ -68,15 +68,15 @@ Clique nas imagens para expandi-las:
 <table>
   <tr>
     <td align="center"><b>Datapath</b></td>
-    <td><img src="datapath.drawio.png" alt="Diagrama do datapath" width="600"/></td>
+    <td><img src="img/datapath.drawio.png" alt="Diagrama do datapath" width="600"/></td>
   </tr>
   <tr>
     <td align="center"><b>Caminho de Dados (FSM)</b></td>
-    <td><img src="caminho-dados.drawio.png" alt="Esquema do caminho de dados" width="600"/></td>
+    <td><img src="img/caminho-dados.drawio.png" alt="Esquema do caminho de dados" width="600"/></td>
   </tr>
   <tr>
     <td align="center"><b>Esquemático gerado pelo Vivado</b></td>
-    <td><img src="schematic.png" alt="Esquemática gerada no Vivado" width="600"/></td>
+    <td><img src="img/schematic.png" alt="Esquemática gerada no Vivado" width="600"/></td>
   </tr>
 </table>
 
