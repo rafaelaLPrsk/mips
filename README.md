@@ -21,7 +21,7 @@ Projeto desenvolvido para a disciplina de Organização de Computadores na Unive
 3. [Visão geral da arquitetura](#3-visão-geral-da-arquitetura)
 4. [Fundamentação teórica (ISA e Modos de Endereçamento)](#4-fundamentação-teórica)
 5. [Desenvolvimento: linha do tempo do projeto](#5-desenvolvimento-linha-do-tempo-do-projeto)
-6. [Mapeamento de Hardware e Caminho de Dados](#6-mapeamento-de-hardware)
+6. [Mapeamento de Hardware e Caminho de Dados](#6-mapeamento-de-hardware-e-caminho-de-dados)
 7. [Estrutura do repositório](#7-estrutura-do-repositório)
 9. [Como reproduzir o projeto (Tutorial Vivado)](#8-como-reproduzir-o-projeto)
 10. [Programa de Teste e Validação](#9-programa-de-teste-e-validação)
