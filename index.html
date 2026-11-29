@@ -86,6 +86,8 @@ footer{padding:40px 0 60px;color:var(--dim);border-top:1px solid var(--line)}
 .tb{width:100%;border-collapse:collapse;font-size:13px}.tb td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.tb tr:first-child td{color:var(--dim);font-weight:600}
 .mci{background:var(--p2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:150px;font-size:14px}
 #mcr ol{padding-left:20px;margin:10px 0 0;font-size:14px}#mcr li{margin-bottom:6px}
+.vb{fill:var(--panel);stroke:var(--sig);stroke-width:1}.vt{font-size:9px;fill:var(--tx);font-weight:600}.vl{animation:vlin .3s both}@keyframes vlin{from{opacity:0}}
+.q button{display:block;width:100%;text-align:left;margin:6px 0}.q button.ok{background:var(--sig);color:#04201b;border-color:var(--sig)}.q button.no{background:var(--wr);color:#fff;border-color:var(--wr)}.q .ex{margin:6px 0 0;font-size:14px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -146,7 +148,7 @@ footer{padding:40px 0 60px;color:var(--dim);border-top:1px solid var(--line)}
 
 <section>
   <h2>As 8 instruções e seus caminhos</h2>
-  <p class="dim">Toque numa instrução para ver, na máquina de estados acima, por quais estados ela passa.</p>
+  <p class="dim">Toque numa instrução: o simulador executa em segundo plano tudo o que vem antes dela e depois mostra só ela, ciclo a ciclo, com os valores reais viajando pelos fios.</p>
   <div class="isa" id="isa"></div>
 </section>
 
@@ -195,6 +197,12 @@ footer{padding:40px 0 60px;color:var(--dim);border-top:1px solid var(--line)}
   <h2>Síntese no Vivado</h2>
   <div class="ut m" id="ut"></div>
   <p class="dim">Os 1.026 pinos vêm do barramento Debug_Regs, que expõe os registradores para a simulação. Numa placa real ele seria removido.</p>
+</section>
+<section>
+  <h2>Teste o que você aprendeu</h2>
+  <p class="dim">Seis perguntas rápidas sobre o que o simulador mostrou. Se errar, volte ao simulador e confira.</p>
+  <div class="cols" id="qz"></div>
+  <p class="m dim" id="qs">Acertos: 0/6</p>
 </section>
 <footer>Feito a partir do código VHDL do repositório mips-main. O simulador desta página reproduz a FSM, a ULA, o banco e a memória descritos nos arquivos .vhd.</footer>
 </main>
@@ -285,10 +293,12 @@ S13:`cmovz, teste. A ULA só deixa B passar (PASS B) e Zero=${e.zero}. ${e.zero?
 S14:`cmovz, cópia. A ULA deixa A passar (PASS A): o ULAOut recebe rs = ${x(c.A)}.`,
 S15:`cmovz, escrita. ULAOut (${x(c.uo)}) é gravado em rd ($${e.rdn}).`};
 $("nar").innerHTML=`<b>Ciclo ${c.n+1} · estado ${s}</b><p>${T[s]}</p><p class="dim" style="font-size:14px">Por quê? ${WHY[s]}</p>`;[...$("stg").children].forEach((q,i)=>q.classList.toggle("on",i==STI[s]))}
-function show(e){const c=cpu,s=c.s;gp.innerHTML="";const D=Math.max(.5,dur()*.6/1000),act=(WS[s]||"").split(" ");
+function show(e){const c=cpu,s=c.s;gp.innerHTML="";const D=Math.max(.5,dur()*.6/1000),act=(WS[s]||"").split(" ");const h=v=>"0x"+(v>>>0).toString(16).toUpperCase(),im=((c.ir&0xFFFF)<<16>>16)>>>0,L={pm:h(c.pc),mm:h(e.addr),mi:h(e.md),md:h(e.md),ir:"rs=$"+e.rs+" rt=$"+e.rt,rd:"$"+e.rt+" ou $"+e.rdn,rr:"$"+e.wr,ra:h(e.rd1),rb:h(e.rd2),am:h(c.A),pa:h(c.pc),bm:h(c.B),c4:"4",sm:h(im),ss:h(im),lm:h((im<<2)>>>0),is:h(im),au:h(e.a),bu:h(e.b),uo:h(e.res),up:h(e.res),op:h(c.uo),om:h(c.uo),ot:h(c.uo),dt:h(c.mdr),tr:h(e.wd),jp:h(e.jmp),pp:h(e.pcsel),bw:h(c.B)};
 document.querySelectorAll(".w").forEach(w=>w.classList.remove("on"));document.querySelectorAll(".c").forEach(x=>x.classList.remove("hot"));
-act.forEach(id=>{const w=$("w-"+id);if(!w)return;w.classList.add("on");const r=WR.find(z=>z[0]==id);[r[1],r[2]].forEach(k=>k&&$("c-"+k).classList.add("hot"));
-const p=el("circle",{r:5,class:"pulse"},gp),a=el("animateMotion",{dur:D+"s",repeatCount:"indefinite",path:WD[id]},p)});
+act.forEach((id,ix2)=>{const w=$("w-"+id);if(!w)return;w.classList.add("on");const r=WR.find(z=>z[0]==id);[r[1],r[2]].forEach(k=>k&&$("c-"+k).classList.add("hot"));
+const t=L[id]??"",p=el("g",{class:"vl"},gp),wd=t.length*5.4+10;p.style.animationDelay=ix2*.1+"s";
+el("circle",{r:4,class:"pulse"},p);el("rect",{x:-wd/2,y:-23,width:wd,height:15,rx:4,class:"vb"},p);el("text",{x:0,y:-12,"text-anchor":"middle",class:"vt"},p).textContent=t;
+el("animateMotion",{dur:D+"s",begin:ix2*.1+"s",repeatCount:"indefinite",path:WD[id]},p)});
 if(e.k.MemRead||e.k.MemWrite)$("c-mem").classList.add("hot");if(e.k.RegWrite)$("c-rf").classList.add("hot");
 if(e.k.IRWrite)$("c-ir").classList.add("hot");
 if(["S0","S1","S2","S4","S8","S10","S13","S14"].includes(s))$("c-ula").classList.add("hot");
@@ -322,14 +332,19 @@ $("mab").onclick=mgo;$("mai").onkeydown=e=>{if(e.key=="Enter")mgo()};
 [["PC = 56 (busca)",56],["lw: 160",160],["sw: 168",168],["lwx: 176",176],["1032 (dá a volta)",1032],["162 (desalinhado)",162]].forEach(([t,n])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{$("mai").value=n;mc(n)};$("map").appendChild(b)});mc(176);
 // instruções
 const ISA=[["add","R","000000","rd = rs + rt","S0 S1 S2 S3"],["and","R","000001","rd = rs AND rt","S0 S1 S2 S3"],["lw","I","100011","rt = Mem[rs + offset]","S0 S1 S4 S6 S7"],["sw","I","101011","Mem[rs + offset] = rt","S0 S1 S4 S5"],["beq","I","000100","se rs = rt: PC = PC+4 + offset·4","S0 S1 S8"],["j","J","000010","PC = PC[31:28] ‖ endereço·4","S0 S1 S9"],["lwx","R","010000","rd = Mem[rs + rt] (indexado, criada por vocês)","S0 S1 S10 S11 S12"],["cmovz","R","010001","se rt = 0: rd = rs (criada por vocês)","S0 S1 S13 S14 S15"]];
+function runInstr(n){tm.forEach(clearTimeout);busy=false;setP(false);const ix={add:2,and:3,lw:0,sw:4,beq:8,j:12,lwx:5,cmovz:7}[n];cpu=mk();while(!(cpu.s=="S0"&&cpu.pc==ix*4)&&cpu.n<400)cm(cpu,ev(cpu));gp.innerHTML="";document.querySelectorAll(".w").forEach(w=>w.classList.remove("on"));document.querySelectorAll(".c").forEach(x=>x.classList.remove("hot"));refresh();$("sim").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("bi").click(),700)}
 let trt=[];ISA.forEach(([n,t,o,d,st])=>{const b=document.createElement("button"),L=st.split(" ");
 b.innerHTML=`<b>${n}</b> <i class="m">tipo ${t} · ${o}</i><small>${d}</small><small class="m">${L.join(" → ")}${n=="cmovz"?" (ou S0 → S1 → S13 se rt≠0)":""}</small>`;
-b.onclick=()=>{trt.forEach(clearTimeout);trt=[];setP(false);for(const k in FN)FN[k].classList.remove("tr");$("fs").scrollIntoView({block:"center",behavior:"smooth"});
+b.onclick=()=>{runInstr(n);return;trt.forEach(clearTimeout);trt=[];setP(false);for(const k in FN)FN[k].classList.remove("tr");$("fs").scrollIntoView({block:"center",behavior:"smooth"});
 L.forEach((s,i)=>trt.push(setTimeout(()=>FN[s].classList.add("tr"),i*450)))};$("isa").appendChild(b)});
 // síntese e linha do tempo (revelação ao rolar)
 [["Slice LUTs",19.73,"19,73%"],["Flip-Flops",26.98,"26,98%"],["F7 Muxes",14.91,"14,91%"],["F8 Muxes",11.64,"11,64%"],["Pinos de I/O",100,"1900%"]].forEach(([n,p,t])=>{const d=document.createElement("div");d.innerHTML=`<span>${n}</span><i><u data-w="${p}"></u></i><b>${t}</b>`;$("ut").appendChild(d)});
 const io=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;if(x.target.id=="ut")x.target.querySelectorAll("u").forEach(u=>u.style.width=u.dataset.w+"%");else x.target.querySelector(".fill").style.height="calc(100% - 12px)";io.unobserve(x.target)}),{threshold:.3});
 io.observe($("ut"));io.observe($("tl"));
+(()=>{const Q=[["Em qual estado a instrução é buscada na memória?",["S0","S1","S4","S7"],0,"No S0 a memória lê o endereço do PC e o IR guarda a instrução, enquanto a ULA calcula PC+4."],["Quantos ciclos leva um lw?",["3","4","5","6"],2,"S0, S1, S4, S6 e S7: busca, decodificação, endereço, leitura e escrita no registrador."],["Para que serve o IR?",["Guardar a instrução enquanto a memória é usada para dados","Guardar o resultado da ULA","Contar quantos ciclos passaram","Guardar o endereço da próxima instrução"],0,"Como a memória é uma só, o IR segura a instrução para que seus campos continuem disponíveis depois que a memória passa a ler dados."],["O que acontece no beq quando a subtração dá zero?",["A flag Zero vai a 1 e o PC recebe o alvo guardado no ULAOut","O PC avança mais 4","A memória é lida","O banco de registradores é zerado"],0,"Zero=1 quer dizer que os valores são iguais, então o desvio é tomado e o PC recebe o endereço calculado em S1."],["Qual palavra da memória o lw $1, 160($0) acessa?",["160","40","16","4"],1,"O endereço 160 está em bytes. Dividido por 4 dá a palavra 40."],["Em quantos ciclos o cmovz termina quando rt não é zero?",["3","4","5","6"],0,"S0, S1 e S13: o teste com PASS B acha Zero=0 e a FSM volta direto ao S0."]];
+let sc=0,dn=0;Q.forEach(([q,o,c,x],i)=>{const d=document.createElement("div");d.className="box q";d.innerHTML=`<b>${i+1}. ${q}</b>`;const ex=document.createElement("p");ex.className="ex";
+o.forEach((t,j)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;dn++;b.classList.add(j==c?"ok":"no");if(j==c)sc++;else d.children[c+1].classList.add("ok");ex.textContent=(j==c?"Correto. ":"Quase. ")+x;$("qs").textContent=`Acertos: ${sc}/${Q.length}`+(dn==Q.length?" · fim!":"")};d.appendChild(b)});
+d.appendChild(ex);$("qz").appendChild(d)})})();
 </script>
 </body>
 </html>
