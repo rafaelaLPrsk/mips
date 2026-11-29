@@ -83,6 +83,9 @@ footer{padding:40px 0 60px;color:var(--dim);border-top:1px solid var(--line)}
 .fld{display:flex;gap:4px;flex-wrap:wrap}.fld div{padding:6px 8px;border-radius:6px;border:2px solid var(--sig);text-align:center;font-size:12px}.fld small{display:block;color:var(--dim);font-size:10px;font-family:"Bricolage Grotesque",sans-serif}.fld div:nth-child(1){border-color:var(--wr)}.fld div:nth-child(2){border-color:var(--cu)}.fld div:nth-child(4){border-color:var(--dim)}
 .lg{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:14px}.lg li{display:flex;gap:10px;align-items:center}.lg i{flex:none;width:34px;height:14px;border-radius:4px;border:2px solid var(--line);background:var(--p2)}.lg i.f{border:0;height:3px;background:repeating-linear-gradient(90deg,var(--sig) 0 7px,transparent 7px 14px)}.lg i.o{border-color:var(--cu);background:color-mix(in srgb,var(--cu) 20%,var(--p2))}
 #gl{border-left:4px solid var(--sig);margin-top:12px}#gl p{margin:2px 0 0}.sg div{cursor:help}svg .c{cursor:pointer}
+.tb{width:100%;border-collapse:collapse;font-size:13px}.tb td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.tb tr:first-child td{color:var(--dim);font-weight:600}
+.mci{background:var(--p2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:150px;font-size:14px}
+#mcr ol{padding-left:20px;margin:10px 0 0;font-size:14px}#mcr li{margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -136,7 +139,7 @@ footer{padding:40px 0 60px;color:var(--dim);border-top:1px solid var(--line)}
       <div class="box fs"><h3>Máquina de estados (FSM tipo Moore)</h3><svg id="fs" viewBox="0 0 520 300" style="width:100%;height:auto"></svg></div>
       <div class="box"><h3>Sinais de controle neste ciclo</h3><div class="sg m" id="sg"></div></div>
       <div class="box"><h3>Banco de registradores</h3><div class="rg m" id="rg"></div></div>
-      <div class="box"><h3>Memória unificada (instruções e dados)</h3><div class="mm m" id="mm"></div></div>
+      <div class="box"><h3>Memória unificada (instruções e dados)</h3><div class="mm m" id="mm"></div><p id="mad" class="m dim" style="font-size:11px;margin:8px 0 0">Sem acesso à memória neste ciclo.</p></div>
     </div>
   </div>
 </section>
@@ -153,6 +156,27 @@ footer{padding:40px 0 60px;color:var(--dim);border-top:1px solid var(--line)}
     <div class="box"><h3>Uma só ULA</h3><p>Ela soma PC+4 em S0, calcula o alvo do desvio em S1, o endereço em S4 e S10, e as contas de S2. Os muxes ALUSrcA e ALUSrcB, comandados pela FSM, escolhem quem entra a cada ciclo.</p></div>
     <div class="box"><h3>PASS A e PASS B</h3><p>Para o cmovz, a ULA ganhou duas operações que só deixam um valor passar. Em S13, PASS B testa se rt é zero pela flag Zero. Em S14, PASS A leva rs até o ULAOut.</p></div>
     <div class="box"><h3>Debug_Regs</h3><p>Um laço for no banco de registradores achata os 32 registradores num vetor de 1024 bits, que sobe pelo datapath e pelo TopLevel. O testbench remonta o vetor para o waveform do Vivado.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Como a memória calcula o endereço</h2>
+  <p>Os endereços do processador contam bytes, mas cada palavra da memória tem 4 bytes. Para achar a palavra certa, a memória divide o endereço por 4 e usa só 8 bits do resultado. No VHDL isso é uma linha: <span class="m">word_addr &lt;= to_integer(unsigned(End_in(9 downto 2)))</span>. Pegar os bits de 9 a 2 equivale a dividir por 4 e ficar com o resto da divisão por 256.</p>
+  <div class="cols">
+    <div class="box"><h3>Calculadora de endereço (usa a memória do simulador)</h3>
+      <div class="bar" style="margin-top:0"><input class="mci m" id="mai" value="176" aria-label="Endereço em bytes"><button id="mab">Calcular</button></div>
+      <div class="bar" id="map" style="margin-top:0"></div>
+      <div id="mcr"></div></div>
+    <div class="box"><h3>De onde vem o endereço no programa de vocês</h3>
+      <table class="tb m"><tr><td>Instrução</td><td>Conta</td><td>Palavra</td></tr>
+      <tr><td>lw $1, 160($0)</td><td>0 + 160 = 160</td><td>160 ÷ 4 = 40</td></tr>
+      <tr><td>sw $3, 168($0)</td><td>0 + 168 = 168</td><td>168 ÷ 4 = 42</td></tr>
+      <tr><td>lwx $5, $4($1)</td><td>$1 + $4 = 0xA8 + 0x08 = 176</td><td>176 ÷ 4 = 44</td></tr>
+      <tr><td>busca da instrução 12</td><td>PC = 48</td><td>48 ÷ 4 = 12</td></tr>
+      <tr><td>beq $3, $3, 1 (PC=40)</td><td>PC+4 = 44; 44 + 1·4 = 48</td><td>desvia para a 12</td></tr>
+      <tr><td>j 14</td><td>PC[31:28] ‖ 14·4 = 56</td><td>instrução 14</td></tr></table>
+      <p class="dim" style="font-size:14px;margin:10px 0 0">No lw e no sw, o estado S4 soma o registrador A com o imediato de 16 bits estendido para 32 (ALUSrcA=1, ALUSrcB=2, ALUOp=ADD). O resultado fica no ULAOut e, no ciclo seguinte, IorD=1 manda esse valor para a memória. No lwx não há imediato: S10 soma A e B.</p></div>
+    <div class="box"><h3>Leitura e escrita</h3><p>A leitura é combinacional: assim que MemRead vale 1, o dado do endereço aparece na saída. A escrita é síncrona: o sw só grava na borda de subida do clock, quando MemWrite vale 1. Por isso o lw precisa de um ciclo para ler (S6) e outro para gravar no registrador (S7).</p><p>O imediato negativo também funciona: 0xFFFC estendido vira 0xFFFFFFFC, que é −4 em complemento de 2, e a soma anda para trás na memória.</p></div>
   </div>
 </section>
 
@@ -249,13 +273,13 @@ S1:`Decodificação. O opcode diz que é ${o}. Os registradores rs ($${e.rs}) e 
 S2:`Execução tipo R. A ULA faz ${OPNAME[e.k.ALUOp]} entre A=${x(c.A)} e B=${x(c.B)} e o resultado ${x(e.res)} vai para o ULAOut.`,
 S3:`Escrita. ULAOut (${x(c.uo)}) é gravado em rd ($${e.rdn}) por RegDst=1 e MemToReg=0.`,
 S4:`Cálculo do endereço. A ULA soma A=${x(c.A)} ao imediato estendido: ${x(e.res)}.`,
-S5:`Gravação na memória (sw). Com IorD=1 o endereço é o ULAOut (${x(c.uo)}) e o valor de B (${x(c.B)}) é escrito.`,
-S6:`Leitura (lw). A memória lê o endereço ${x(c.uo)} e entrega ${x(e.md)} ao MDR.`,
+S5:`Gravação na memória (sw). Com IorD=1 o endereço é o ULAOut (${x(c.uo)}), ou seja, a palavra ${(c.uo>>>2)&255} (${c.uo} ÷ 4). O valor de B (${x(c.B)}) é escrito ali.`,
+S6:`Leitura (lw). O endereço ${x(c.uo)} (${c.uo} ÷ 4 = palavra ${(c.uo>>>2)&255}) é lido e o dado ${x(e.md)} vai ao MDR.`,
 S7:`Escrita (lw). O MDR (${x(c.mdr)}) é gravado em rt ($${e.rt}).`,
 S8:`Desvio beq. A ULA subtrai A−B = ${x(e.res)} e Zero=${e.zero}. ${e.zero?"São iguais: o PC recebe o alvo guardado no ULAOut.":"São diferentes: o PC não muda."}`,
 S9:`Salto j. O PC recebe PC[31:28] ‖ IR[25:0]·4 = ${x(e.jmp)}.`,
 S10:`lwx. A ULA soma os dois registradores, A+B = ${x(e.res)}, sem imediato.`,
-S11:`Leitura (lwx). A memória lê o endereço ${x(c.uo)} e entrega ${x(e.md)} ao MDR.`,
+S11:`Leitura (lwx). O endereço ${x(c.uo)} (${c.uo} ÷ 4 = palavra ${(c.uo>>>2)&255}) é lido e o dado ${x(e.md)} vai ao MDR.`,
 S12:`Escrita (lwx). O MDR (${x(c.mdr)}) é gravado em rd ($${e.rdn}).`,
 S13:`cmovz, teste. A ULA só deixa B passar (PASS B) e Zero=${e.zero}. ${e.zero?"rt vale 0, então vai copiar rs.":"rt não é zero: aborta e volta ao Fetch."}`,
 S14:`cmovz, cópia. A ULA deixa A passar (PASS A): o ULAOut recebe rs = ${x(c.A)}.`,
@@ -272,7 +296,7 @@ ut.textContent=OPNAME[e.k.ALUOp];uz.textContent="Zero="+e.zero;
 for(const n in FN)FN[n].classList.toggle("on",n==s);
 SGN.forEach(n=>{const v=e.k[n];SD[n].classList.toggle("on",!!v);SD[n].lastChild.textContent=v});
 nar(c,e);
-const ix=(e.addr>>>2)&255;MR.forEach(i=>MD[i].classList.remove("rd","wr"));if(MD[ix]&&e.k.MemRead)MD[ix].classList.add("rd");if(MD[ix]&&e.k.MemWrite)MD[ix].classList.add("wr")}
+const ix=(e.addr>>>2)&255;$("mad").textContent=(e.k.MemRead||e.k.MemWrite)?`Endereço ${e.addr} (0x${H(e.addr)}) ÷ 4 = palavra ${ix}`:"Sem acesso à memória neste ciclo.";MR.forEach(i=>MD[i].classList.remove("rd","wr"));if(MD[ix]&&e.k.MemRead)MD[ix].classList.add("rd");if(MD[ix]&&e.k.MemWrite)MD[ix].classList.add("wr")}
 function refresh(prev){const c=cpu;[["pc",c.pc],["ir",c.ir],["mdr",c.mdr],["a",c.A],["b",c.B],["uo",c.uo]].forEach(([k,v])=>VAL[k].textContent=H(v));
 RD.forEach((d,i)=>{d.lastChild.textContent=H(c.r[i]);if(prev&&prev[i]!==c.r[i]){d.classList.remove("f");void d.offsetWidth;d.classList.add("f")}});
 MR.forEach(i=>{const d=MD[i],ad=i*4;d.children[0].textContent=ad;d.children[1].textContent=H(c.m[i]);d.children[2].textContent=i<15?DIS[i]:(i==40?"dado":i==41?"dado":i==42?"sw grava aqui":"dado do lwx");d.classList.toggle("pc",i==(c.pc>>>2)&&i<15)});
@@ -286,6 +310,16 @@ $("bs").onclick=()=>{setP(false);tick()};
 $("bi").onclick=()=>{setP(false);const g=()=>{if(cpu.s!=="S0")tick(g)};if(!busy)tick(g)};
 $("br").onclick=()=>{setP(false);tm.forEach(clearTimeout);busy=false;cpu=mk();gp.innerHTML="";document.querySelectorAll(".w").forEach(w=>w.classList.remove("on"));document.querySelectorAll(".c").forEach(x=>x.classList.remove("hot"));for(const n in FN)FN[n].classList.remove("on");refresh();$("nar").innerHTML="<b>Reiniciado</b><p>O reset zera PC, IR, registradores e recarrega o programa na memória.</p>"};
 refresh();
+function mc(a){a=a>>>0;const b=a.toString(2).padStart(32,"0"),hi=b.slice(0,22),ix=b.slice(22,30),lo=b.slice(30),i=parseInt(ix,2),q=Math.floor(a/4);
+$("mcr").innerHTML=`<div class="m" style="word-break:break-all;font-size:15px"><span class="dim">${hi}</span><span style="color:var(--sig);font-weight:600">${ix}</span><span style="color:var(--wr);font-weight:600">${lo}</span></div><ol>
+<li>Endereço em bytes: <b>${a}</b> = 0x${H(a)}.</li>
+<li>Bits [1:0] (rosa) = ${lo}. ${lo=="00"?"A palavra está alinhada, nada a descartar.":"O endereço não está alinhado: esses 2 bits são ignorados e a memória lê a palavra que começa em "+(a-a%4)+"."}</li>
+<li>Bits [9:2] (verde) = ${ix} = <b>${i}</b>. É o índice da palavra.${q>255?" Aqui "+a+" ÷ 4 = "+q+", mas só 8 bits chegam à memória, então "+q+" mod 256 = "+i+" (o endereço dá a volta).":" É o mesmo que "+a+" ÷ 4."}</li>
+<li>Bits [31:10] (apagados) não chegam à memória.</li>
+<li>Resultado: <b>mem[${i}] = ${H(cpu.m[i])}</b>${i<15?" ("+DIS[i]+")":""}.</li></ol>`}
+const mgo=()=>{const v=$("mai").value.trim().toLowerCase(),n=v.startsWith("0x")?parseInt(v,16):parseInt(v,10);if(!isNaN(n))mc(n)};
+$("mab").onclick=mgo;$("mai").onkeydown=e=>{if(e.key=="Enter")mgo()};
+[["PC = 56 (busca)",56],["lw: 160",160],["sw: 168",168],["lwx: 176",176],["1032 (dá a volta)",1032],["162 (desalinhado)",162]].forEach(([t,n])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{$("mai").value=n;mc(n)};$("map").appendChild(b)});mc(176);
 // instruções
 const ISA=[["add","R","000000","rd = rs + rt","S0 S1 S2 S3"],["and","R","000001","rd = rs AND rt","S0 S1 S2 S3"],["lw","I","100011","rt = Mem[rs + offset]","S0 S1 S4 S6 S7"],["sw","I","101011","Mem[rs + offset] = rt","S0 S1 S4 S5"],["beq","I","000100","se rs = rt: PC = PC+4 + offset·4","S0 S1 S8"],["j","J","000010","PC = PC[31:28] ‖ endereço·4","S0 S1 S9"],["lwx","R","010000","rd = Mem[rs + rt] (indexado, criada por vocês)","S0 S1 S10 S11 S12"],["cmovz","R","010001","se rt = 0: rd = rs (criada por vocês)","S0 S1 S13 S14 S15"]];
 let trt=[];ISA.forEach(([n,t,o,d,st])=>{const b=document.createElement("button"),L=st.split(" ");
