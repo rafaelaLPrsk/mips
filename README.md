@@ -68,15 +68,15 @@ Clique nas imagens para expandi-las:
 <table>
   <tr>
     <td align="center"><b>Datapath</b></td>
-    <td><img src="datapath.drawio.png" alt="Diagrama do datapath" width="600"/></td>
+    <td><img src="img/datapath.drawio.png" alt="Diagrama do datapath" width="600"/></td>
   </tr>
   <tr>
     <td align="center"><b>Caminho de Dados (FSM)</b></td>
-    <td><img src="caminho-dados.drawio.png" alt="Esquema do caminho de dados" width="600"/></td>
+    <td><img src="img/caminho-dados.drawio.png" alt="Esquema do caminho de dados" width="600"/></td>
   </tr>
   <tr>
     <td align="center"><b>Esquemático gerado pelo Vivado</b></td>
-    <td><img src="schematic.png" alt="Esquemática gerada no Vivado" width="600"/></td>
+    <td><img src="img/schematic.png" alt="Esquemática gerada no Vivado" width="600"/></td>
   </tr>
 </table>
 
